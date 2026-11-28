@@ -69,6 +69,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="translations.js"></script>
   <script src="letters.js"></script>
+  <script src="exam-prep.js"></script>
 </head>
 
 <body>
@@ -105,13 +106,26 @@
   <main>
     <section class="card">
       <div class="hd">
+        <div class="modeTabs">
+          <button class="modeTab active" id="modeAbcBtn" data-t="modeAbcBtn" type="button">🏰 אותיות A-Z</button>
+          <button class="modeTab examTab" id="modeExamBtn" data-t="modeExamBtn" type="button">📝 הכנה למבחן 30.11</button>
+        </div>
         <div class="controls">
-          <span class="pill"><span data-t="progressLabel">אותיות:</span> <b id="progressCount">0/26</b></span>
+          <span class="pill" id="abcProgressPill"><span data-t="progressLabel">אותיות:</span> <b id="progressCount">0/26</b></span>
+          <span class="pill" id="examProgressPill" style="display:none;"><span data-t="examProgressLabel">משימות למבחן:</span> <b id="examProgressCount">0/7</b></span>
         </div>
       </div>
 
-      <div class="gridWrap">
+      <div id="abcView" class="gridWrap">
         <div id="grid" class="letterGrid" aria-label="Alphabet grid"></div>
+      </div>
+
+      <div id="examView" style="display:none;">
+        <div class="examBanner">
+          <div class="examBannerTitle" data-t="examBannerTitle">מבחן באנגלית · יום ב׳ 30.11 (כיתות ג׳)</div>
+          <div class="examBannerSub" data-t="examBannerSub">תרגול כיפי של כל נושאי המבחן: אותיות וצלילים, צבעים משמיעה, מילות יחס, אוצר מילים וקריאה!</div>
+        </div>
+        <div id="examGrid" class="examGrid"></div>
       </div>
     </section>
 
@@ -398,6 +412,12 @@
 
       const els = {
         grid: document.getElementById("grid"),
+        abcView: document.getElementById("abcView"),
+        examView: document.getElementById("examView"),
+        modeAbcBtn: document.getElementById("modeAbcBtn"),
+        modeExamBtn: document.getElementById("modeExamBtn"),
+        abcProgressPill: document.getElementById("abcProgressPill"),
+        examProgressPill: document.getElementById("examProgressPill"),
         resetProfileBtn: document.getElementById("resetProfileBtn"),
         progressCount: document.getElementById("progressCount"),
         totalPoints: document.getElementById("totalPoints"),
@@ -518,6 +538,7 @@
         profiles: {},
         soundEnabled: true,
         lang: "he",
+        mode: "abc",
         currentLetter: null,
         currentLevel: null,
       };
@@ -777,6 +798,7 @@
         if (els.welcomeLangSelect) els.welcomeLangSelect.value = lang;
 
         buildGrid();
+        if (window.ExamPrep) ExamPrep.renderBoard();
         updateUI();
       }
 
@@ -877,7 +899,9 @@
         state.currentLevel = n;
         const def = LEVEL_DEF[n];
         els.levelTitle.textContent = `${t('levelLabel', { n })} - ${t('level' + def.strId + 'Title')}`;
+        els.levelLetterChar.style.display = "block";
         els.levelLetterChar.textContent = `${letter} ${letter.toLowerCase()}`;
+        els.levelModal.querySelector(".modal").classList.remove("examWideModal");
         els.qHelpText.textContent = t('help_level' + def.strId);
         els.qHelpContent.style.display = "none";
         els.levelContainer.innerHTML = "";
@@ -1106,9 +1130,9 @@
         }, 2400);
       }
 
-      function showSuccessOverlay(letter, n, points, animal, firstTime) {
+      function displaySuccessOverlay(exprText, points, animal, firstTime) {
         els.prestigeSection.style.display = "none";
-        els.successOverlayExpr.textContent = `${letter} · ${t('levelLabel', { n })}`;
+        els.successOverlayExpr.textContent = exprText;
 
         if (firstTime) {
           els.successOverlayPoints.textContent = t('successPoints', { n: points });
@@ -1129,6 +1153,10 @@
         setTimeout(() => {
           els.successOverlay.style.display = "none";
         }, 2200);
+      }
+
+      function showSuccessOverlay(letter, n, points, animal, firstTime) {
+        displaySuccessOverlay(`${letter} · ${t('levelLabel', { n })}`, points, animal, firstTime);
       }
 
       // ---------- Crown / prestige ----------
@@ -1165,6 +1193,7 @@
 
         save();
         buildGrid();
+        if (window.ExamPrep) ExamPrep.renderBoard();
         updateUI();
       }
 
@@ -1209,9 +1238,11 @@
         closeModalWithAnimation(els.kingdomModal);
       }
 
-      // Animal keys look like "A:l2" -> caption "A · Level 2"
+      // Animal keys look like "A:l2" -> caption "A · Level 2", or "exam:q1" -> Exam badge
       function animalFact(a) {
-        if (!a.key || a.key.indexOf(":l") === -1) return "";
+        if (!a.key) return "";
+        if (a.key.startsWith("exam:")) return t('examAnimalFact');
+        if (a.key.indexOf(":l") === -1) return "";
         const [letter, lvl] = a.key.split(":l");
         return `${letter} · ${t('levelLabel', { n: lvl })}`;
       }
@@ -1311,6 +1342,7 @@
               save();
               closeProfilesModal();
               buildGrid();
+              if (window.ExamPrep) ExamPrep.renderBoard();
               updateUI();
             }
 
@@ -1329,6 +1361,7 @@
               save();
               renderProfilesModal();
               buildGrid();
+              if (window.ExamPrep) ExamPrep.renderBoard();
               updateUI();
             }
           });
@@ -1357,6 +1390,7 @@
         closeProfilesModal();
 
         buildGrid();
+        if (window.ExamPrep) ExamPrep.renderBoard();
         updateUI();
       }
 
@@ -1369,11 +1403,13 @@
         gtag('event', 'reset_progress', { letters_completed: lettersCompletedCount(p) });
 
         p.letters = {};
+        p.examPrep3011 = {};
         p.animals = [];
         p.stats = { points: 0 };
 
         save();
         buildGrid();
+        if (window.ExamPrep) ExamPrep.renderBoard();
         updateUI();
       }
 
@@ -1502,11 +1538,15 @@
         });
 
         els.closeLevelBtn.addEventListener("click", () => {
+          if ("speechSynthesis" in window) speechSynthesis.cancel();
           const letter = state.currentLetter;
           closeModalWithAnimation(els.levelModal, () => {
             if (letter) openLetterModal(letter);
           });
         });
+
+        els.modeAbcBtn.addEventListener("click", () => setMode("abc"));
+        els.modeExamBtn.addEventListener("click", () => setMode("exam"));
 
         els.startGameBtn.addEventListener("click", () => {
           initAudio();
@@ -1531,6 +1571,72 @@
         if (els.welcomeLangSelect) els.welcomeLangSelect.addEventListener("change", onLangChange);
       }
 
+      // ---------- Exam Prep Mode & Bridge ----------
+
+      function setMode(mode) {
+        state.mode = mode === "exam" ? "exam" : "abc";
+        const isExam = state.mode === "exam";
+        els.modeAbcBtn.classList.toggle("active", !isExam);
+        els.modeExamBtn.classList.toggle("active", isExam);
+        els.abcView.style.display = isExam ? "none" : "block";
+        els.examView.style.display = isExam ? "block" : "none";
+        els.abcProgressPill.style.display = isExam ? "none" : "inline-flex";
+        els.examProgressPill.style.display = isExam ? "inline-flex" : "none";
+        if (isExam && window.ExamPrep) ExamPrep.renderBoard();
+      }
+
+      function openExamModal({ title, instr, helpText, wide, render }) {
+        state.currentLetter = null;
+        state.currentLevel = null;
+        els.levelTitle.textContent = title;
+        els.levelLetterChar.style.display = "none";
+        els.levelInstruction.textContent = instr || "";
+        els.qHelpText.textContent = helpText || "";
+        els.qHelpContent.style.display = "none";
+        els.levelContainer.innerHTML = "";
+        els.levelProgressPill.textContent = "";
+        els.levelModal.querySelector(".modal").classList.toggle("examWideModal", !!wide);
+        els.levelModal.style.display = "flex";
+        els.levelModal.setAttribute("aria-hidden", "false");
+        render(els.levelContainer, els.levelProgressPill);
+      }
+
+      function showExamRewardOverlay({ expr, points, animal, firstTime }) {
+        displaySuccessOverlay(expr, points, animal, firstTime);
+        setTimeout(() => {
+          closeModalWithAnimation(els.levelModal, () => {
+            if (window.ExamPrep) ExamPrep.renderBoard();
+            updateUI();
+          });
+        }, 2300);
+      }
+
+      function initExamPrep() {
+        if (!window.ExamPrep) return;
+        ExamPrep.init({
+          getActiveProfile,
+          save,
+          updateUI,
+          playSound,
+          speakText,
+          hasSpeechVoice: () => {
+            if (!("speechSynthesis" in window)) return false;
+            pickSpeechVoice();
+            return !!speechVoice;
+          },
+          initAudio,
+          triggerConfetti,
+          getNextAnimalFor,
+          getAnimalName,
+          escapeHtml,
+          shuffle,
+          pick,
+          t,
+          openExamModal,
+          showRewardOverlay: showExamRewardOverlay,
+        });
+      }
+
       // ---------- Init ----------
 
       function init() {
@@ -1541,10 +1647,17 @@
           state.activeProfileId = Object.keys(state.profiles)[0] || null;
         }
 
+        initExamPrep();
         wire();
         setLanguage(state.lang || "he");
 
+        const params = new URLSearchParams(location.search);
+        if (params.get("mode") === "exam") {
+          setMode("exam");
+        }
+
         buildGrid();
+        if (window.ExamPrep) ExamPrep.renderBoard();
         updateUI();
 
         showWelcome();

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'abc-kingdom-v6';
+const CACHE_NAME = 'abc-kingdom-v7';
 const ASSETS = [
     './',
     './index.html',
     './style.css',
     './translations.js',
     './letters.js',
+    './exam-prep.js',
     './manifest.json',
     './icon-512.png'
 ];
